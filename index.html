@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>打地鼠乐园：欢乐敲击</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Arial Rounded MT Bold', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #8e44ad, #3498db);
+            color: white;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        #game-canvas {
+            display: block;
+            background: linear-gradient(to bottom, #27ae60, #2ecc71);
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            height: auto;
+        }
+        
+        #ui-container {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 5px;
+            width: 100%;
+        }
+        
+        .ui-panel {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 10;
+            text-align: center;
+            padding: 20px;
+            border-radius: 15px;
+        }
+        
+        h1 {
+            font-size: 2.2em;
+            margin-bottom: 15px;
+            color: #f1c40f;
+            text-shadow: 0 0 10px rgba(241, 196, 15, 0.7);
+        }
+        
+        h2 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            color: #e74c3c;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            margin: 10px 0;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(135deg, #ff6b6b, #e74c3c);
+        }
+        
+        .instructions {
+            max-width: 90%;
+            line-height: 1.6;
+            margin: 15px 0;
+            color: #ccc;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .control-key {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        
+        #game-over-screen {
+            display: none;
+        }
+        
+        .progress-bar {
+            width: 100px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-left: 8px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        #time-fill {
+            background: linear-gradient(90deg, #f1c40f, #e74c3c);
+        }
+        
+        .combo-display {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+            z-index: 5;
+        }
+        
+        .hammer {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M30,10 L70,10 L80,30 L60,50 L40,50 L20,30 Z" fill="%238B4513"/><rect x="45" y="50" width="10" height="40" fill="%238B4513"/></svg>');
+            background-size: contain;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            z-index: 20;
+            display: none;
+        }
+        
+        .mole-hill {
+            position: absolute;
+            width: 80px;
+            height: 40px;
+            background: #8B4513;
+            border-radius: 50% 50% 0 0;
+        }
+        
+        .level-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas" width="480" height="600"></canvas>
+        
+        <div class="level-indicator">关卡: <span id="level">1</span></div>
+        <div class="combo-display" id="combo-display">连击 x<span id="combo-count">0</span></div>
+        <div class="hammer" id="hammer"></div>
+        
+        <div id="ui-container">
+            <div class="ui-panel">分数: <span id="score">0</span></div>
+            <div class="ui-panel">命中: <span id="hits">0</span></div>
+            <div class="ui-panel">
+                时间: 
+                <div class="progress-bar">
+                    <div class="progress-fill" id="time-fill" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="start-screen" class="screen">
+            <h1>🐹 打地鼠乐园 🎯</h1>
+            <p class="instructions">
+                敲击冒出地面的地鼠获取分数！<br>
+                注意金色地鼠和炸弹地鼠！
+            </p>
+            <div class="controls">
+                <div class="control-key">👆 点击地鼠</div>
+                <div class="control-key">✨ 金色=2倍分</div>
+                <div class="control-key">💣 炸弹=扣分</div>
+            </div>
+            <button id="start-button">开始游戏</button>
+        </div>
+        
+        <div id="game-over-screen" class="screen">
+            <h2>游戏结束!</h2>
+            <p class="instructions">
+                时间到了！<br>
+                看看你的表现如何！
+            </p>
+            <p>最终分数: <span id="final-score">0</span></p>
+            <p>命中地鼠: <span id="final-hits">0</span></p>
+            <p>最高连击: <span id="final-combo">0</span></p>
+            <button id="restart-button">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏核心代码
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 游戏配置
+        const config = {
+            game: {
+                timeLimit: 60, // 秒
+                levelTime: 30 // 每关卡时间
+            },
+            mole: {
+                types: ['normal', 'golden', 'bomb'],
+                appearTime: {
+                    min: 800,
+                    max: 2000
+                },
+                stayTime: {
+                    min: 500,
+                    max: 1500
+                },
+                points: {
+                    normal: 10,
+                    golden: 30,
+                    bomb: -20
+                }
+            },
+            hills: {
+                rows: 3,
+                cols: 3,
+                spacing: 20
+            }
+        };
+
+        // 游戏状态
+        const gameState = {
+            isRunning: false,
+            score: 0,
+            hits: 0,
+            misses: 0,
+            level: 1,
+            timeLeft: config.game.timeLimit,
+            gameTime: 0,
+            combo: 0,
+            maxCombo: 0,
+            moles: [],
+            hills: [],
+            particles: [],
+            lastMoleSpawn: 0
+        };
+
+        // 初始化游戏
+        function initGame() {
+            gameState.isRunning = true;
+            gameState.score = 0;
+            gameState.hits = 0;
+            gameState.misses = 0;
+            gameState.level = 1;
+            gameState.timeLeft = config.game.timeLimit;
+            gameState.gameTime = 0;
+            gameState.combo = 0;
+            gameState.maxCombo = 0;
+            gameState.moles = [];
+            gameState.particles = [];
+            gameState.lastMoleSpawn = 0;
+            
+            // 初始化地鼠洞
+            initHills();
+            
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-over-screen').style.display = 'none';
+            document.getElementById('combo-display').style.display = 'none';
+            
+            updateUI();
+        }
+
+        // 初始化地鼠洞
+        function initHills() {
+            gameState.hills = [];
+            const hillWidth = 80;
+            const hillHeight = 40;
+            const startX = (canvas.width - (config.hills.cols * hillWidth + (config.hills.cols - 1) * config.hills.spacing)) / 2;
+            const startY = 100;
+            
+            for (let row = 0; row < config.hills.rows; row++) {
+                for (let col = 0; col < config.hills.cols; col++) {
+                    gameState.hills.push({
+                        x: startX + col * (hillWidth + config.hills.spacing),
+                        y: startY + row * (hillHeight + config.hills.spacing * 2),
+                        width: hillWidth,
+                        height: hillHeight,
+                        hasMole: false
+                    });
+                }
+            }
+        }
+
+        // 生成地鼠
+        function spawnMole() {
+            // 找到没有地鼠的洞
+            const emptyHills = gameState.hills.filter(hill => !hill.hasMole);
+            if (emptyHills.length === 0) return;
+            
+            // 随机选择一个洞
+            const hill = emptyHills[Math.floor(Math.random() * emptyHills.length)];
+            hill.hasMole = true;
+            
+            // 随机选择地鼠类型
+            let type;
+            const rand = Math.random();
+            if (rand < 0.7) {
+                type = 'normal'; // 70% 普通地鼠
+            } else if (rand < 0.9) {
+                type = 'golden'; // 20% 金色地鼠
+            } else {
+                type = 'bomb'; // 10% 炸弹地鼠
+            }
+            
+            // 计算出现时间和停留时间（随关卡难度调整）
+            const levelFactor = 1 - (gameState.level - 1) * 0.1;
+            const appearTime = Math.random() * 
+                (config.mole.appearTime.max - config.mole.appearTime.min) + 
+                config.mole.appearTime.min;
+            
+            const stayTime = Math.random() * 
+                (config.mole.stayTime.max - config.mole.stayTime.min) + 
+                config.mole.stayTime.min;
+            
+            gameState.moles.push({
+                hill: hill,
+                type: type,
+                x: hill.x + hill.width / 2,
+                y: hill.y,
+                width: 50,
+                height: 60,
+                state: 'appearing', // appearing, visible, hiding, hidden
+                progress: 0, // 0-1
+                appearTime: appearTime,
+                stayTime: stayTime * levelFactor,
+                hideTime: 500
+            });
+        }
+
+        // 创建粒子效果
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                gameState.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 5,
+                    vy: (Math.random() - 0.5) * 5,
+                    size: Math.random() * 3 + 1,
+                    color: color,
+                    life: 30,
+                    maxLife: 30
+                });
+            }
+        }
+
+        // 创建分数飘字效果
+        function createScoreText(x, y, text, color) {
+            gameState.particles.push({
+                x: x,
+                y: y,
+                vx: 0,
+                vy: -2,
+                size: 0, // 特殊标记，表示这是文字粒子
+                text: text,
+                color: color,
+                life: 60,
+                maxLife: 60
+            });
+        }
+
+        // 更新游戏逻辑
+        function update() {
+            if (!gameState.isRunning) return;
+            
+            // 更新游戏时间
+            gameState.gameTime++;
+            
+            // 更新时间限制
+            gameState.timeLeft = Math.max(0, config.game.timeLimit - Math.floor(gameState.gameTime / 60));
+            
+            // 检查游戏是否结束
+            if (gameState.timeLeft <= 0) {
+                gameOver();
+                return;
+            }
+            
+            // 更新关卡
+            const newLevel = Math.floor(gameState.gameTime / (config.game.levelTime * 60)) + 1;
+            if (newLevel > gameState.level) {
+                gameState.level = newLevel;
+                updateUI();
+            }
+            
+            // 生成地鼠
+            const spawnRate = Math.max(500, 2000 - (gameState.level - 1) * 200); // 随关卡增加生成频率
+            if (gameState.gameTime - gameState.lastMoleSpawn > spawnRate / 60) {
+                spawnMole();
+                gameState.lastMoleSpawn = gameState.gameTime;
+            }
+            
+            // 更新地鼠状态
+            for (let i = gameState.moles.length - 1; i >= 0; i--) {
+                const mole = gameState.moles[i];
+                
+                switch(mole.state) {
+                    case 'appearing':
+                        mole.progress += 1 / (mole.appearTime / 16.67); // 假设60FPS
+                        if (mole.progress >= 1) {
+                            mole.progress = 1;
+                            mole.state = 'visible';
+                            mole.visibleStart = gameState.gameTime;
+                        }
+                        break;
+                        
+                    case 'visible':
+                        if (gameState.gameTime - mole.visibleStart > mole.stayTime / 16.67) {
+                            mole.state = 'hiding';
+                        }
+                        break;
+                        
+                    case 'hiding':
+                        mole.progress -= 1 / (mole.hideTime / 16.67);
+                        if (mole.progress <= 0) {
+                            mole.progress = 0;
+                            mole.state = 'hidden';
+                            mole.hill.hasMole = false;
+                            gameState.moles.splice(i, 1);
+                            
+                            // 地鼠逃跑，重置连击
+                            if (mole.type !== 'bomb') {
+                                resetCombo();
+                            }
+                        }
+                        break;
+                }
+                
+                // 更新地鼠位置
+                mole.y = mole.hill.y - mole.height * mole.progress;
+            }
+            
+            // 更新粒子效果
+            for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                const particle = gameState.particles[i];
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life--;
+                
+                if (particle.life <= 0) {
+                    gameState.particles.splice(i, 1);
+                }
+            }
+            
+            // 更新UI
+            updateUI();
+        }
+
+        // 处理点击事件
+        function handleClick(x, y) {
+            if (!gameState.isRunning) return;
+            
+            // 显示锤子动画
+            showHammer(x, y);
+            
+            // 检查是否击中地鼠
+            let hitMole = false;
+            for (let i = gameState.moles.length - 1; i >= 0; i--) {
+                const mole = gameState.moles[i];
+                
+                if (mole.state === 'visible' && 
+                    x > mole.x - mole.width/2 && 
+                    x < mole.x + mole.width/2 && 
+                    y > mole.y && 
+                    y < mole.y + mole.height) {
+                    
+                    // 击中地鼠
+                    hitMole = true;
+                    let points = config.mole.points[mole.type];
+                    let color = '#f1c40f';
+                    
+                    // 处理不同类型的地鼠
+                    if (mole.type === 'normal') {
+                        // 普通地鼠
+                        gameState.score += points;
+                        gameState.hits++;
+                        color = '#2ecc71';
+                        createParticles(mole.x, mole.y, color, 10);
+                        createScoreText(mole.x, mole.y, `+${points}`, color);
+                        
+                        // 增加连击
+                        increaseCombo();
+                    } else if (mole.type === 'golden') {
+                        // 金色地鼠
+                        gameState.score += points;
+                        gameState.hits++;
+                        color = '#f1c40f';
+                        createParticles(mole.x, mole.y, color, 20);
+                        createScoreText(mole.x, mole.y, `+${points}`, color);
+                        
+                        // 增加连击
+                        increaseCombo();
+                    } else if (mole.type === 'bomb') {
+                        // 炸弹地鼠
+                        gameState.score += points;
+                        color = '#e74c3c';
+                        createParticles(mole.x, mole.y, color, 15);
+                        createScoreText(mole.x, mole.y, `${points}`, color);
+                        
+                        // 重置连击
+                        resetCombo();
+                    }
+                    
+                    // 移除地鼠
+                    mole.state = 'hiding';
+                    mole.hill.hasMole = false;
+                    
+                    break;
+                }
+            }
+            
+            // 如果没有击中地鼠，重置连击
+            if (!hitMole) {
+                resetCombo();
+            }
+        }
+
+        // 显示锤子动画
+        function showHammer(x, y) {
+            const hammer = document.getElementById('hammer');
+            hammer.style.display = 'block';
+            hammer.style.left = (x - 30) + 'px';
+            hammer.style.top = (y - 60) + 'px';
+            
+            // 0.2秒后隐藏锤子
+            setTimeout(() => {
+                hammer.style.display = 'none';
+            }, 200);
+        }
+
+        // 增加连击
+        function increaseCombo() {
+            gameState.combo++;
+            gameState.maxCombo = Math.max(gameState.maxCombo, gameState.combo);
+            
+            // 显示连击提示
+            if (gameState.combo > 1) {
+                const comboDisplay = document.getElementById('combo-display');
+                comboDisplay.style.display = 'block';
+                document.getElementById('combo-count').textContent = gameState.combo;
+                
+                // 根据连击数改变颜色
+                if (gameState.combo >= 10) {
+                    comboDisplay.style.background = 'rgba(231, 76, 60, 0.8)';
+                } else if (gameState.combo >= 5) {
+                    comboDisplay.style.background = 'rgba(241, 196, 15, 0.8)';
+                } else {
+                    comboDisplay.style.background = 'rgba(0, 0, 0, 0.7)';
+                }
+            }
+            
+            // 连击奖励
+            if (gameState.combo % 5 === 0) {
+                gameState.score += 10 * gameState.combo;
+                createScoreText(canvas.width / 2, canvas.height / 2, `连击 x${gameState.combo} +${10 * gameState.combo}`, '#9b59b6');
+            }
+        }
+
+        // 重置连击
+        function resetCombo() {
+            if (gameState.combo > 0) {
+                gameState.combo = 0;
+                document.getElementById('combo-display').style.display = 'none';
+            }
+        }
+
+        // 绘制游戏
+        function draw() {
+            // 清空画布
+            ctx.fillStyle = '#27ae60';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制草地纹理
+            drawGrass();
+            
+            // 绘制地鼠洞
+            for (const hill of gameState.hills) {
+                drawHill(hill);
+            }
+            
+            // 绘制地鼠
+            for (const mole of gameState.moles) {
+                drawMole(mole);
+            }
+            
+            // 绘制粒子效果
+            for (const particle of gameState.particles) {
+                if (particle.size > 0) {
+                    // 普通粒子
+                    const alpha = particle.life / particle.maxLife;
+                    ctx.fillStyle = particle.color;
+                    ctx.globalAlpha = alpha;
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // 文字粒子
+                    const alpha = particle.life / particle.maxLife;
+                    ctx.fillStyle = particle.color;
+                    ctx.globalAlpha = alpha;
+                    ctx.font = 'bold 20px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(particle.text, particle.x, particle.y);
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // 绘制草地纹理
+        function drawGrass() {
+            ctx.fillStyle = '#2ecc71';
+            for (let i = 0; i < 100; i++) {
+                const x = (i * 37) % canvas.width;
+                const y = (gameState.gameTime / 5 + i * 23) % canvas.height;
+                const height = 5 + Math.sin(gameState.gameTime / 10 + i) * 3;
+                
+                ctx.fillRect(x, y, 2, height);
+            }
+        }
+
+        // 绘制地鼠洞
+        function drawHill(hill) {
+            // 洞的阴影
+            ctx.fillStyle = '#7d3c0d';
+            ctx.beginPath();
+            ctx.ellipse(hill.x + hill.width/2, hill.y + hill.height/2, hill.width/2, hill.height/2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 洞的主体
+            ctx.fillStyle = '#8B4513';
+            ctx.beginPath();
+            ctx.ellipse(hill.x + hill.width/2, hill.y + hill.height/2, hill.width/2 - 5, hill.height/2 - 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 洞的内部（黑暗部分）
+            ctx.fillStyle = '#5d2f0a';
+            ctx.beginPath();
+            ctx.ellipse(hill.x + hill.width/2, hill.y + hill.height/2, hill.width/2 - 10, hill.height/2 - 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 绘制地鼠
+        function drawMole(mole) {
+            const height = mole.height * mole.progress;
+            const y = mole.y + (mole.height - height);
+            
+            // 根据类型选择颜色
+            let color, eyeColor, detailColor;
+            switch(mole.type) {
+                case 'normal':
+                    color = '#8B4513';
+                    eyeColor = 'black';
+                    detailColor = '#5d2f0a';
+                    break;
+                case 'golden':
+                    color = '#f1c40f';
+                    eyeColor = 'black';
+                    detailColor = '#d4ac0d';
+                    break;
+                case 'bomb':
+                    color = '#34495e';
+                    eyeColor = '#e74c3c';
+                    detailColor = '#2c3e50';
+                    break;
+            }
+            
+            // 地鼠身体
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.ellipse(mole.x, y + height/2, mole.width/2, height/2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 地鼠鼻子
+            ctx.fillStyle = detailColor;
+            ctx.beginPath();
+            ctx.ellipse(mole.x, y + height/3, mole.width/6, height/6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 地鼠眼睛
+            ctx.fillStyle = eyeColor;
+            ctx.beginPath();
+            ctx.arc(mole.x - mole.width/4, y + height/3, mole.width/10, 0, Math.PI * 2);
+            ctx.arc(mole.x + mole.width/4, y + height/3, mole.width/10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 特殊标记
+            if (mole.type === 'golden') {
+                // 金色地鼠的皇冠
+                ctx.fillStyle = '#f7dc6f';
+                ctx.beginPath();
+                ctx.moveTo(mole.x - mole.width/3, y + height/4);
+                ctx.lineTo(mole.x, y - height/6);
+                ctx.lineTo(mole.x + mole.width/3, y + height/4);
+                ctx.closePath();
+                ctx.fill();
+            } else if (mole.type === 'bomb') {
+                // 炸弹地鼠的引线
+                ctx.strokeStyle = '#e74c3c';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(mole.x, y - height/4);
+                ctx.lineTo(mole.x, y - height/2);
+                ctx.stroke();
+                
+                // 火花
+                if (gameState.gameTime % 10 < 5) {
+                    ctx.fillStyle = '#f39c12';
+                    ctx.beginPath();
+                    ctx.arc(mole.x, y - height/2, mole.width/8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // 游戏循环
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 游戏结束
+        function gameOver() {
+            gameState.isRunning = false;
+            document.getElementById('final-score').textContent = gameState.score;
+            document.getElementById('final-hits').textContent = gameState.hits;
+            document.getElementById('final-combo').textContent = gameState.maxCombo;
+            document.getElementById('game-over-screen').style.display = 'flex';
+        }
+
+        // 更新UI
+        function updateUI() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('hits').textContent = gameState.hits;
+            document.getElementById('level').textContent = gameState.level;
+            
+            // 更新时间条
+            const timePercent = (gameState.timeLeft / config.game.timeLimit) * 100;
+            document.getElementById('time-fill').style.width = `${timePercent}%`;
+        }
+
+        // 事件监听
+        document.getElementById('start-button').addEventListener('click', initGame);
+        document.getElementById('restart-button').addEventListener('click', initGame);
+
+        // 鼠标点击事件
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            handleClick(x, y);
+        });
+
+        // 触摸事件
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            handleClick(x, y);
+        });
+
+        // 窗口调整大小时重置Canvas尺寸
+        function resizeCanvas() {
+            const container = document.getElementById('game-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            // 重新初始化地鼠洞
+            if (gameState.hills.length > 0) {
+                initHills();
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 启动游戏循环
+        gameLoop();
+    </script>
+</body>
+</html>
